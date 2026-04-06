@@ -11,8 +11,9 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).parent.parent / ".env")
 
 # ── Logging setup ──────────────────────────────────────────────────────────
-LOG_FILE = Path(__file__).parent.parent / "output" / "error_agent.log"
-LOG_FILE.parent.mkdir(exist_ok=True)
+LOG_FILE = Path(__file__).parent.parent / "output" / "logs" / "error_agent.log"
+OUTPUT_FILE = Path(__file__).parent.parent / "output" / "error_agent_output.json"
+LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
 
 logger = logging.getLogger("error_agent")
 logger.setLevel(logging.DEBUG)
@@ -139,6 +140,7 @@ Return your final output as a JSON array of issues. Each issue must follow this 
   "issue_summary": "one sentence summary",
   "service_name": "",
   "api_endpoint": "",
+  "repository_name": "extract this from the product documentation — look for a repository or GitHub link mentioned in the docs",
   "timeframe": {{
     "start": "ISO timestamp",
     "end": "ISO timestamp",
@@ -152,6 +154,13 @@ Return your final output as a JSON array of issues. Each issue must follow this 
       "exception_type": ""
     }}
   ],
+  "product_context": {{
+    "funnel_name": "name of the product funnel this API belongs to — extract from product docs",
+    "funnel_step": "specific step within that funnel where the error occurs",
+    "funnel_purpose": "one sentence on what this funnel step is meant to achieve for the user",
+    "business_criticality_hint": "HIGH / MEDIUM / LOW with reason — extract from product docs",
+    "likely_user_side_impact": "what the user experiences when this fails"
+  }},
   "analysis": "technical explanation of what is going wrong and why",
   "recommendation": "concrete fix recommendation",
   "impact_assessment": {{
@@ -259,6 +268,12 @@ def run_error_agent() -> list[dict]:
 # ── Entry point ─────────────────────────────────────────────────────────────
 if __name__ == "__main__":
     issues = run_error_agent()
+
+    # Write final output to output/error_agent_output.json
+    OUTPUT_FILE.write_text(json.dumps(issues, indent=2))
+    logger.info(f"Final output written to: {OUTPUT_FILE}")
+
     log_divider("FINAL OUTPUT PRINTED TO STDOUT")
     print(json.dumps(issues, indent=2))
-    print(f"\nFull trace written to: {LOG_FILE}")
+    print(f"\nFull trace → {LOG_FILE}")
+    print(f"Final output → {OUTPUT_FILE}")

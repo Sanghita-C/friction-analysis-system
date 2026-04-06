@@ -1,0 +1,114 @@
+[
+  {
+    "funnel_name": "vendor_onboarding",
+    "funnel_step": "vendor_create_error",
+    "group_timeframe": {
+      "start": "2026-04-05T05:59:40.824Z",
+      "end": "2026-04-05T21:09:03.373Z"
+    },
+    "service_hints": [
+      "vendor"
+    ],
+    "ui_issues": [
+      {
+        "issue_name": "Vendor Save Fails with API Error \u2014 User Cannot Create New Vendor",
+        "issue_summary": "A user attempting to add a new vendor hit a server-side creation error twice in the same session, leaving them unable to complete vendor onboarding and blocking all downstream bill and payment activity.",
+        "analysis": "The user reached the New Vendor form, completed it sufficiently to pass client-side validation (no vendor_form_validation_error was recorded), and submitted \u2014 only to receive a vendor_create_error from the API. This is a backend failure: the form data was valid enough to submit but the server rejected or failed to process the creation request. Notably, the attempt_number remained at 1 for both errors, suggesting the instrumentation did not increment on retry, or the user navigated away and re-entered the form before their second attempt ~6 minutes later. Either way, the user tried twice and failed both times. Spending over 6 minutes troubleshooting a form they had correctly filled in would have been deeply frustrating \u2014 especially because the UI gives no clear signal about what went wrong or what to do next. The user likely questioned whether their data was wrong, whether the system was down, or whether their vendor was partially saved. The broader session window of over 2 hours suggests the user may have lingered or returned to the task, indicating persistence \u2014 but the repeated failure means the vendor was never created, blocking any bill or payment work against this payee.",
+        "recommendation": "1. **Diagnose the API failure root cause** \u2014 investigate server logs around 2026-04-05T21:03 and 21:09 for the vendor creation endpoint; check for database write errors, missing required backend fields, constraint violations, or service timeouts. 2. **Improve error messaging** \u2014 replace the generic vendor_create_error state with a user-facing message that distinguishes transient errors ('Something went wrong on our end \u2014 please try again in a moment') from data issues ('We couldn't save this vendor. Check that all fields are complete and try again'). 3. **Add retry affordance** \u2014 ensure the form retains all entered data after an API error so the user does not have to re-enter information on retry; a visible 'Try Again' CTA reduces abandonment. 4. **Instrument attempt_number correctly on retry** \u2014 the static attempt_number: 1 across both errors suggests retry tracking is broken; fix instrumentation so each resubmission increments the counter, enabling accurate friction detection in future. 5. **Consider a backend health check** \u2014 if this API error is intermittent and infrastructure-related, a lightweight status indicator or retry-with-backoff on the client side would reduce user-visible failures.",
+        "impact_assessment": {
+          "users_affected": 1,
+          "sessions_affected": 1,
+          "affected_funnel": "vendor_onboarding",
+          "affected_step": "vendor_create_error",
+          "business_criticality_hint": "HIGH \u2014 Vendor creation is the root entity for the entire AP workflow. A blocked vendor creation means no bill can be raised against that payee and no payment can be scheduled. Even a single reproducible API error on this endpoint warrants immediate investigation, as it indicates a systemic backend issue that could affect any user attempting to onboard a new vendor.",
+          "likely_user_side_impact": "The user was unable to add a new vendor after two attempts. They likely experienced confusion and loss of trust in the product, unsure whether their data was at fault or the system was broken. If this vendor was needed to process an incoming invoice, the failure creates a downstream blockage \u2014 the bill cannot be entered and the payment cannot be scheduled \u2014 with potential real-world consequences such as a missed payment deadline or a delayed vendor relationship."
+        }
+      }
+    ],
+    "error_issues": [
+      {
+        "issue_name": "Vendor Creation Failing \u2014 Missing Required Email Field",
+        "issue_summary": "POST /api/vendors is rejecting 80% of requests with HTTP 400 because the client is submitting the vendor form without the email field, which the API schema marks as required.",
+        "service_name": "vendor",
+        "api_endpoint": "POST /api/vendors",
+        "repository_name": "Sanghita-C/quickbooks-mockup",
+        "product_context": {
+          "funnel_name": "vendor_onboarding",
+          "funnel_step": "vendor_create_error",
+          "funnel_purpose": "To successfully persist a new vendor record so the AP team can associate bills and payments against that payee.",
+          "business_criticality_hint": "HIGH \u2014 Vendors are the root entity in the payables system. No vendor means no bill can be created and no payment can be executed. Incomplete or blocked vendor creation breaks the entire downstream payables workflow.",
+          "likely_user_side_impact": "The user fills in the New Vendor form and clicks Save Vendor, but the submission silently fails or returns an error. The vendor is not created. The AP clerk cannot proceed to create a bill or schedule any payment for that supplier, completely blocking the payables workflow for that vendor."
+        },
+        "telemetry_outputs": [
+          {
+            "issue_signature": "145fea1b81d6f94e",
+            "trace_count": 6,
+            "error_message_pattern": "[{\"code\":\"invalid_type\",\"expected\":\"string\",\"received\":\"undefined\",\"path\":[\"email\"],\"message\":\"Required\"}]",
+            "exception_type": "Error"
+          }
+        ],
+        "analysis": "The API uses a Zod schema to validate the request body for vendor creation. The telemetry trace shows a consistent validation error: the `email` field has `expected: 'string'` but `received: 'undefined'`, meaning the field is entirely absent from the request payload. This is not an occasional omission \u2014 4 out of 5 requests across two separate time windows (morning and evening on 2026-04-05) exhibit this same failure pattern, suggesting a systematic client-side issue rather than isolated user error. The most likely causes are: (1) a frontend form bug where the email input value is not being serialised into the POST body before submission, (2) a recent frontend change that removed or renamed the email field from the form payload, or (3) the API schema was updated to make `email` required without a corresponding frontend validation gate being added to enforce the field before submission. Because the API enforces `email` as a hard required string, every request missing it is rejected with a 400 before any database write occurs.",
+        "recommendation": "There are two complementary fixes required: (1) **Frontend (immediate):** Audit the vendor form submission handler to ensure the `email` field value is correctly included in the POST request body. Add client-side validation (matching the `vendor_form_validation_error` funnel step) to block form submission and surface an inline error if email is empty \u2014 this prevents the bad request from ever reaching the API. (2) **API / schema review (short-term):** Confirm whether `email` should truly be a hard-required field. The product documentation lists email as non-required (no asterisk), noting it is used for 'remittance advice and communication'. If email is genuinely optional in the product spec, the Zod schema should be updated to `z.string().optional()` or `z.string().email().optional()` to align the API contract with the documented UX. If it is intentionally required, the frontend form must mark it as mandatory and enforce it before submission.",
+        "impact_assessment": {
+          "error_rate": "80%",
+          "failure_count": 4,
+          "affected_funnel": "vendor_onboarding",
+          "affected_step": "vendor_create_error",
+          "business_criticality_hint": "HIGH \u2014 Vendor creation is the root step of the entire accounts payable workflow. Blocking it prevents bill entry and payment execution for any new vendor.",
+          "likely_user_side_impact": "AP clerks attempting to onboard a new vendor are unable to complete the process. The Save Vendor action fails, leaving the vendor unregistered. Any associated bill or payment for that vendor cannot be created until this is resolved, risking missed due dates and delayed payments."
+        }
+      }
+    ],
+    "summary": {
+      "overall_issue_summary": "Vendor creation on the AP onboarding funnel is systematically failing at an 80% error rate (4 of 5 API requests) because the frontend form submission handler is omitting the `email` field from the POST /api/vendors payload, causing the Zod schema validation to reject every such request with HTTP 400. From the user's perspective, the Save Vendor action silently fails after a correctly completed form, with no actionable error message \u2014 observed users retried twice across a 6-minute window without success. Because vendor creation is the root entity for the entire payables workflow, this bug completely blocks downstream bill entry and payment scheduling for any newly onboarded vendor.",
+      "recommendation_summary": [
+        "IMMEDIATE \u2014 Fix the frontend form submission handler in Sanghita-C/quickbooks-mockup to correctly serialise the `email` field into the POST /api/vendors request body; deploy and verify via telemetry that the issue_signature 145fea1b81d6f94e error rate drops to zero.",
+        "IMMEDIATE \u2014 Resolve the contract mismatch: confirm with product owners whether `email` is truly required or optional. If optional, update the Zod schema to `z.string().email().optional()` to match the documented UX (no asterisk on the field). If required, mark the field as mandatory in the UI with a visible asterisk and inline validation.",
+        "SHORT-TERM \u2014 Add client-side validation for the email field to the vendor form (matching the existing `vendor_form_validation_error` funnel step) so that any missing or malformed email is caught before submission, preventing bad requests from reaching the API entirely.",
+        "SHORT-TERM \u2014 Replace the generic `vendor_create_error` UI state with specific, actionable error messages that distinguish between validation failures (field-level inline errors) and transient server errors (with a visible 'Try Again' CTA that preserves all entered form data).",
+        "SHORT-TERM \u2014 Fix the `attempt_number` instrumentation in the retry flow so each resubmission correctly increments the counter, enabling reliable friction detection and retry-rate analysis in future funnel monitoring.",
+        "ONGOING \u2014 Add an API contract integration test that asserts the frontend vendor form payload always includes all fields marked as required in the Zod schema, to prevent future schema/frontend drift of this kind."
+      ],
+      "ui_behaviour_related": false,
+      "backend_logs_missing": false,
+      "user_tracking_missing": false,
+      "dependency_related": false,
+      "impact_metric_summary": "80% of vendor creation API calls are failing with HTTP 400 due to a missing email field in the request payload, directly blocking at least 1 observed user across 2 failed attempts and \u2014 given the consistent cross-session pattern across morning and evening windows \u2014 likely affecting every AP clerk attempting to onboard a new vendor on 2026-04-05.",
+      "scores": {
+        "users_impacted": 1,
+        "user_blocking_score": 10,
+        "technical_severity_score": 8,
+        "behavioural_severity_score": 7,
+        "business_criticality_score": 9
+      },
+      "priority_tag": "High",
+      "weighted_score": 8.36,
+      "score_breakdown": {
+        "user_blocking_score": 10,
+        "business_criticality_score": 9,
+        "technical_severity_score": 8,
+        "behavioural_severity_score": 7,
+        "users_impacted_normalised": 0.1,
+        "weighted_average": 8.36
+      },
+      "code_analysis": {
+        "repo_name": "Sanghita-C/quickbooks-mockup",
+        "files_analysed": [
+          "lib/api-spec/openapi.yaml",
+          "lib/api-zod/src/generated/api.ts",
+          "artifacts/api-server/src/routes/vendors.ts",
+          "artifacts/quickbooks-bills/src/pages/vendor-new.tsx"
+        ],
+        "root_cause_location": {
+          "file": "artifacts/api-server/src/routes/vendors.ts",
+          "description": "Lines 31\u201333 define a local schema override called `StrictCreateVendorBody` that calls `.unwrap()` on the generated `email` field: `email: CreateVendorBody.shape.email.unwrap()`. The generated `CreateVendorBody` schema marks `email` as `zod.string().optional()` (a `ZodOptional<ZodString>`). Calling `.unwrap()` strips the `ZodOptional` wrapper and returns the raw `ZodString`, making `email` a hard-required string at runtime. This directly contradicts the OpenAPI spec (`lib/api-spec/openapi.yaml`), which only lists `name` in `CreateVendorBody.required`, and the frontend form (`vendor-new.tsx`), which submits `email: undefined` when the field is left blank. Every request without an email value therefore fails Zod validation with `{ code: 'invalid_type', expected: 'string', received: 'undefined' }` and is rejected with HTTP 400 before any database write occurs."
+        },
+        "fix_recommendation": "In `artifacts/api-server/src/routes/vendors.ts`, delete the entire `StrictCreateVendorBody` block (lines 31\u201333) and replace the reference to it in the POST handler (line 36) with the already-correct generated `CreateVendorBody` schema. Concretely: (1) Remove these three lines: `const StrictCreateVendorBody = CreateVendorBody.extend({ email: CreateVendorBody.shape.email.unwrap() });`. (2) On line 36, change `StrictCreateVendorBody.safeParse(req.body)` to `CreateVendorBody.safeParse(req.body)`. After this change, `email` will be validated as `zod.string().optional()`, matching the OpenAPI spec in `lib/api-spec/openapi.yaml` and the frontend form's behaviour of sending `email: undefined` when the field is empty. No changes are needed to the OpenAPI spec, the generated Zod schemas in `lib/api-zod/src/generated/api.ts`, or the frontend form in `artifacts/quickbooks-bills/src/pages/vendor-new.tsx` \u2014 those layers are all correct and consistent with each other."
+      }
+    },
+    "routing": {
+      "next_step": "code_analysis_agent",
+      "requires_code_analysis": true
+    }
+  }
+]
