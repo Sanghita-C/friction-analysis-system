@@ -267,6 +267,148 @@ Below is the complete journey from receiving a vendor invoice to a fully settled
 
 ---
 
+## Funnel Reference (Canonical Strings)
+
+> **RAG / analytics note:** The strings in this section are the single source of truth for `funnel_name` and `funnel_step` values used in clickstream instrumentation, analytics queries, and automated lookups. Always use the exact strings shown in `code` format — no paraphrasing, no synonyms, no alternate casing. A query for a funnel name or funnel step must always resolve to the same literal string.
+
+---
+
+### Funnel: `vendor_onboarding`
+
+**Funnel name (exact string):** `vendor_onboarding`  
+**Description:** The end-to-end flow a user follows to add a new vendor to the system.
+
+#### Happy Path Steps
+
+| Step # | Funnel Step (exact string) | Description |
+|---|---|---|
+| 1 | `vendor_list_viewed` | User lands on the Vendors list page |
+| 2 | `vendor_add_button_clicked` | User clicks the Add Vendor button |
+| 3 | `vendor_form_viewed` | User sees the New Vendor form |
+| 4 | `vendor_field_changed` | User edits a field on the form (fires per field on blur) |
+| 5 | `vendor_form_submitted` | User clicks Save Vendor |
+| 6 | `vendor_create_success` | Vendor record is created successfully |
+
+#### Error / Exit Steps
+
+| Step | Funnel Step (exact string) | Description |
+|---|---|---|
+| E1 | `vendor_form_validation_error` | Client-side validation failed on one or more fields |
+| E2 | `vendor_create_error` | API returned an error on vendor creation |
+| E3 | `vendor_form_cancelled` | User clicked Cancel and abandoned the form |
+
+#### Funnel Step Sequence (canonical order)
+
+```
+vendor_list_viewed
+  → vendor_add_button_clicked
+    → vendor_form_viewed
+      → vendor_field_changed (repeats per field)
+        → vendor_form_submitted
+          → vendor_create_success   ✓ happy path end
+          → vendor_form_validation_error  → (user corrects) → vendor_form_submitted
+          → vendor_create_error           → (user retries)  → vendor_form_submitted
+          → vendor_form_cancelled   ✗ exit
+```
+
+---
+
+### Funnel: `bill_creation`
+
+**Funnel name (exact string):** `bill_creation`  
+**Description:** The flow a user follows to enter a new bill against an existing vendor.
+
+#### Happy Path Steps
+
+| Step # | Funnel Step (exact string) | Description |
+|---|---|---|
+| 1 | `bill_list_viewed` | User lands on the Bills list page |
+| 2 | `bill_add_button_clicked` | User clicks New Bill |
+| 3 | `bill_form_viewed` | User sees the New Bill form |
+| 4 | `bill_field_changed` | User edits a field on the form (fires per field on blur) |
+| 5 | `bill_form_submitted` | User clicks Save Bill |
+| 6 | `bill_create_success` | Bill record is created successfully |
+
+#### Error / Exit Steps
+
+| Step | Funnel Step (exact string) | Description |
+|---|---|---|
+| E1 | `bill_form_validation_error` | Client-side validation failed on one or more fields |
+| E2 | `bill_create_error` | API returned an error on bill creation |
+| E3 | `bill_form_cancelled` | User clicked Cancel and abandoned the form |
+
+---
+
+### Funnel: `payment_execution`
+
+**Funnel name (exact string):** `payment_execution`  
+**Description:** The flow a user follows to record a payment against an existing bill.
+
+#### Happy Path Steps
+
+| Step # | Funnel Step (exact string) | Description |
+|---|---|---|
+| 1 | `bill_detail_viewed` | User opens the detail page for a specific bill |
+| 2 | `pay_bill_button_clicked` | User clicks Pay Bill |
+| 3 | `payment_form_viewed` | User sees the payment entry form |
+| 4 | `payment_field_changed` | User edits a field on the form (fires per field on blur) |
+| 5 | `payment_form_submitted` | User clicks Confirm Payment |
+| 6 | `payment_create_success` | Payment record is created and bill status updated |
+
+#### Error / Exit Steps
+
+| Step | Funnel Step (exact string) | Description |
+|---|---|---|
+| E1 | `payment_form_validation_error` | Client-side validation failed on one or more fields |
+| E2 | `payment_create_error` | API returned an error on payment creation |
+| E3 | `payment_form_cancelled` | User clicked Cancel and abandoned the form |
+
+---
+
+### Canonical String Index
+
+All valid `funnel_name` values:
+
+| Funnel Name (exact string) | Human Label |
+|---|---|
+| `vendor_onboarding` | Vendor Management — Add Vendor flow |
+| `bill_creation` | Bill Entry — New Bill flow |
+| `payment_execution` | Payment Execution — Pay Bill flow |
+
+All valid `funnel_step` values across all funnels:
+
+| Funnel Step (exact string) | Funnel |
+|---|---|
+| `vendor_list_viewed` | `vendor_onboarding` |
+| `vendor_add_button_clicked` | `vendor_onboarding` |
+| `vendor_form_viewed` | `vendor_onboarding` |
+| `vendor_field_changed` | `vendor_onboarding` |
+| `vendor_form_submitted` | `vendor_onboarding` |
+| `vendor_create_success` | `vendor_onboarding` |
+| `vendor_form_validation_error` | `vendor_onboarding` |
+| `vendor_create_error` | `vendor_onboarding` |
+| `vendor_form_cancelled` | `vendor_onboarding` |
+| `bill_list_viewed` | `bill_creation` |
+| `bill_add_button_clicked` | `bill_creation` |
+| `bill_form_viewed` | `bill_creation` |
+| `bill_field_changed` | `bill_creation` |
+| `bill_form_submitted` | `bill_creation` |
+| `bill_create_success` | `bill_creation` |
+| `bill_form_validation_error` | `bill_creation` |
+| `bill_create_error` | `bill_creation` |
+| `bill_form_cancelled` | `bill_creation` |
+| `bill_detail_viewed` | `payment_execution` |
+| `pay_bill_button_clicked` | `payment_execution` |
+| `payment_form_viewed` | `payment_execution` |
+| `payment_field_changed` | `payment_execution` |
+| `payment_form_submitted` | `payment_execution` |
+| `payment_create_success` | `payment_execution` |
+| `payment_form_validation_error` | `payment_execution` |
+| `payment_create_error` | `payment_execution` |
+| `payment_form_cancelled` | `payment_execution` |
+
+---
+
 ## Out of Scope (Version 1.0)
 
 - Vendor approval workflows

@@ -1,0 +1,470 @@
+2026-04-05 19:02:50,535  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  ERROR AGENT STARTING
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:50,535  INFO      Run started at 2026-04-05T19:02:50.535294
+2026-04-05 19:02:50,535  INFO      Product docs loaded: 11105 characters
+2026-04-05 19:02:50,535  INFO      MCP servers: Prometheus=http://localhost:8001/logs  Telemetry=http://localhost:8002/traces
+2026-04-05 19:02:50,535  DEBUG     Initial user message:
+[
+  {
+    "role": "user",
+    "content": "Analyse the system for API errors. Query Prometheus to find failing APIs, then enrich each with telemetry traces and product context. Return your findings in the specified JSON schema."
+  }
+]
+2026-04-05 19:02:50,535  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  CLAUDE API CALL — iteration 1
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:50,535  DEBUG     Sending 1 message(s) to Claude
+2026-04-05 19:02:54,499  DEBUG     stop_reason=tool_use  input_tokens=4257  output_tokens=251
+2026-04-05 19:02:54,499  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  CLAUDE TEXT BLOCK [0]
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:54,499  DEBUG     (This is Claude's reasoning / final answer)
+I'll start by querying Prometheus to discover all failing APIs across the system. I'll run parallel queries for both 4xx and 5xx errors, as well as success=false flags to ensure full coverage.
+2026-04-05 19:02:54,499  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  CLAUDE TOOL USE BLOCK [1]
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:54,499  DEBUG     Tool selected : query_prometheus
+2026-04-05 19:02:54,500  DEBUG     Tool use id   : toolu_013V7XaCGWg7nfSqk22kS72U
+2026-04-05 19:02:54,500  DEBUG     Tool input chosen by Claude:
+{
+  "success": false
+}
+2026-04-05 19:02:54,500  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  CLAUDE TOOL USE BLOCK [2]
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:54,500  DEBUG     Tool selected : query_prometheus
+2026-04-05 19:02:54,500  DEBUG     Tool use id   : toolu_01QW9BtWgYrakpTDS4KTgoPK
+2026-04-05 19:02:54,500  DEBUG     Tool input chosen by Claude:
+{
+  "status_code": 500
+}
+2026-04-05 19:02:54,500  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  CLAUDE TOOL USE BLOCK [3]
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:54,500  DEBUG     Tool selected : query_prometheus
+2026-04-05 19:02:54,500  DEBUG     Tool use id   : toolu_015hx8GGhhDKgumQ6HT1YhYS
+2026-04-05 19:02:54,500  DEBUG     Tool input chosen by Claude:
+{
+  "status_code": 400
+}
+2026-04-05 19:02:54,500  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  CLAUDE TOOL USE BLOCK [4]
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:54,500  DEBUG     Tool selected : query_prometheus
+2026-04-05 19:02:54,500  DEBUG     Tool use id   : toolu_018nK2mXAsBtoLYSXcDLD1RV
+2026-04-05 19:02:54,500  DEBUG     Tool input chosen by Claude:
+{
+  "status_code": 404
+}
+2026-04-05 19:02:54,500  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  CLAUDE TOOL USE BLOCK [5]
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:54,500  DEBUG     Tool selected : query_prometheus
+2026-04-05 19:02:54,500  DEBUG     Tool use id   : toolu_015YNmemrWDFLTkvUDZ3Krcs
+2026-04-05 19:02:54,500  DEBUG     Tool input chosen by Claude:
+{
+  "status_code": 422
+}
+2026-04-05 19:02:54,500  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  TOOL CALL → query_prometheus
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:54,500  DEBUG     Input parameters:
+{
+  "success": false
+}
+2026-04-05 19:02:54,500  DEBUG     HTTP GET http://localhost:8001/logs  params={'success': False}
+2026-04-05 19:02:54,511  DEBUG     Prometheus response:
+{
+  "count": 4,
+  "logs": [
+    {
+      "timestamp": "2026-04-05T05:59:40.824Z",
+      "service": "vendor",
+      "api": "POST /api/vendors",
+      "status_code": 400,
+      "duration_ms": 74.33275,
+      "success": false
+    },
+    {
+      "timestamp": "2026-04-05T05:59:48.717Z",
+      "service": "vendor",
+      "api": "POST /api/vendors",
+      "status_code": 400,
+      "duration_ms": 4.352,
+      "success": false
+    },
+    {
+      "timestamp": "2026-04-05T21:03:06.191Z",
+      "service": "vendor",
+      "api": "POST /api/vendors",
+      "status_code": 400,
+      "duration_ms": 80.926958,
+      "success": false
+    },
+    {
+      "timestamp": "2026-04-05T21:09:03.373Z",
+      "service": "vendor",
+      "api": "POST /api/vendors",
+      "status_code": 400,
+      "duration_ms": 2.290375,
+      "success": false
+    }
+  ]
+}
+2026-04-05 19:02:54,512  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  TOOL CALL → query_prometheus
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:54,512  DEBUG     Input parameters:
+{
+  "status_code": 500
+}
+2026-04-05 19:02:54,512  DEBUG     HTTP GET http://localhost:8001/logs  params={'status_code': 500}
+2026-04-05 19:02:54,515  DEBUG     Prometheus response:
+{
+  "count": 0,
+  "logs": []
+}
+2026-04-05 19:02:54,515  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  TOOL CALL → query_prometheus
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:54,515  DEBUG     Input parameters:
+{
+  "status_code": 400
+}
+2026-04-05 19:02:54,515  DEBUG     HTTP GET http://localhost:8001/logs  params={'status_code': 400}
+2026-04-05 19:02:54,517  DEBUG     Prometheus response:
+{
+  "count": 4,
+  "logs": [
+    {
+      "timestamp": "2026-04-05T05:59:40.824Z",
+      "service": "vendor",
+      "api": "POST /api/vendors",
+      "status_code": 400,
+      "duration_ms": 74.33275,
+      "success": false
+    },
+    {
+      "timestamp": "2026-04-05T05:59:48.717Z",
+      "service": "vendor",
+      "api": "POST /api/vendors",
+      "status_code": 400,
+      "duration_ms": 4.352,
+      "success": false
+    },
+    {
+      "timestamp": "2026-04-05T21:03:06.191Z",
+      "service": "vendor",
+      "api": "POST /api/vendors",
+      "status_code": 400,
+      "duration_ms": 80.926958,
+      "success": false
+    },
+    {
+      "timestamp": "2026-04-05T21:09:03.373Z",
+      "service": "vendor",
+      "api": "POST /api/vendors",
+      "status_code": 400,
+      "duration_ms": 2.290375,
+      "success": false
+    }
+  ]
+}
+2026-04-05 19:02:54,517  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  TOOL CALL → query_prometheus
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:54,517  DEBUG     Input parameters:
+{
+  "status_code": 404
+}
+2026-04-05 19:02:54,517  DEBUG     HTTP GET http://localhost:8001/logs  params={'status_code': 404}
+2026-04-05 19:02:54,520  DEBUG     Prometheus response:
+{
+  "count": 0,
+  "logs": []
+}
+2026-04-05 19:02:54,520  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  TOOL CALL → query_prometheus
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:54,520  DEBUG     Input parameters:
+{
+  "status_code": 422
+}
+2026-04-05 19:02:54,520  DEBUG     HTTP GET http://localhost:8001/logs  params={'status_code': 422}
+2026-04-05 19:02:54,523  DEBUG     Prometheus response:
+{
+  "count": 0,
+  "logs": []
+}
+2026-04-05 19:02:54,523  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  FEEDING 5 TOOL RESULT(S) BACK TO CLAUDE
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:54,523  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  CLAUDE API CALL — iteration 2
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:54,523  DEBUG     Sending 3 message(s) to Claude
+2026-04-05 19:02:58,722  DEBUG     stop_reason=tool_use  input_tokens=5176  output_tokens=223
+2026-04-05 19:02:58,723  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  CLAUDE TEXT BLOCK [0]
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:58,723  DEBUG     (This is Claude's reasoning / final answer)
+Good — I've identified one clear error group: **`POST /api/vendors` on the vendor service** with 4 failures returning HTTP 400. Now I need two things simultaneously:
+1. Query Prometheus for **all traffic** to `POST /api/vendors` to calculate the true error rate.
+2. Query Telemetry for detailed trace/error information on those failures.
+2026-04-05 19:02:58,723  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  CLAUDE TOOL USE BLOCK [1]
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:58,723  DEBUG     Tool selected : query_prometheus
+2026-04-05 19:02:58,723  DEBUG     Tool use id   : toolu_01JRPrUuy1EaScX5gJzqwzaA
+2026-04-05 19:02:58,723  DEBUG     Tool input chosen by Claude:
+{
+  "api": "POST /api/vendors"
+}
+2026-04-05 19:02:58,723  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  CLAUDE TOOL USE BLOCK [2]
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:58,723  DEBUG     Tool selected : query_telemetry
+2026-04-05 19:02:58,724  DEBUG     Tool use id   : toolu_0169GHN5zp5YkwFCzMtkTEPC
+2026-04-05 19:02:58,724  DEBUG     Tool input chosen by Claude:
+{
+  "service_name": "vendor",
+  "api_name": "/api/vendors",
+  "error_flag": true
+}
+2026-04-05 19:02:58,724  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  TOOL CALL → query_prometheus
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:58,724  DEBUG     Input parameters:
+{
+  "api": "POST /api/vendors"
+}
+2026-04-05 19:02:58,724  DEBUG     HTTP GET http://localhost:8001/logs  params={'api': 'POST /api/vendors'}
+2026-04-05 19:02:58,733  DEBUG     Prometheus response:
+{
+  "count": 5,
+  "logs": [
+    {
+      "timestamp": "2026-04-05T05:59:40.824Z",
+      "service": "vendor",
+      "api": "POST /api/vendors",
+      "status_code": 400,
+      "duration_ms": 74.33275,
+      "success": false
+    },
+    {
+      "timestamp": "2026-04-05T05:59:48.717Z",
+      "service": "vendor",
+      "api": "POST /api/vendors",
+      "status_code": 400,
+      "duration_ms": 4.352,
+      "success": false
+    },
+    {
+      "timestamp": "2026-04-05T06:02:33.319Z",
+      "service": "vendor",
+      "api": "POST /api/vendors",
+      "status_code": 201,
+      "duration_ms": 32.9085,
+      "success": true
+    },
+    {
+      "timestamp": "2026-04-05T21:03:06.191Z",
+      "service": "vendor",
+      "api": "POST /api/vendors",
+      "status_code": 400,
+      "duration_ms": 80.926958,
+      "success": false
+    },
+    {
+      "timestamp": "2026-04-05T21:09:03.373Z",
+      "service": "vendor",
+      "api": "POST /api/vendors",
+      "status_code": 400,
+      "duration_ms": 2.290375,
+      "success": false
+    }
+  ]
+}
+2026-04-05 19:02:58,734  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  TOOL CALL → query_telemetry
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:58,734  DEBUG     Input parameters:
+{
+  "service_name": "vendor",
+  "api_name": "/api/vendors",
+  "error_flag": true
+}
+2026-04-05 19:02:58,734  DEBUG     HTTP GET http://localhost:8002/traces  params={'service_name': 'vendor', 'api_name': '/api/vendors', 'error_flag': True}
+2026-04-05 19:02:58,746  DEBUG     Telemetry response:
+{
+  "total_spans_matched": 6,
+  "grouped_trace_issues": [
+    {
+      "issue_signature": "145fea1b81d6f94e",
+      "trace_count": 6,
+      "error_message_pattern": "[\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"string\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"email\"\n    ],\n    \"message\": \"Required\"\n  }\n]",
+      "exception_type": "Error",
+      "status_code": 400,
+      "service_name": "vendor",
+      "api_name": "/api/vendors",
+      "span_status": "error",
+      "sample_trace_ids": [
+        "21e04782-276b-4596-bfa9-076fc83f1636",
+        "92178cf9-c246-4c77-b489-032885731162",
+        "cad96015-7bcb-495f-9fb8-b5d90205e092"
+      ]
+    }
+  ]
+}
+2026-04-05 19:02:58,746  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  FEEDING 2 TOOL RESULT(S) BACK TO CLAUDE
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:58,746  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  CLAUDE API CALL — iteration 3
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:02:58,746  DEBUG     Sending 5 message(s) to Claude
+2026-04-05 19:03:32,366  DEBUG     stop_reason=end_turn  input_tokens=6021  output_tokens=1563
+2026-04-05 19:03:32,366  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  CLAUDE TEXT BLOCK [0]
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:03:32,366  DEBUG     (This is Claude's reasoning / final answer)
+I now have all the data I need. Let me compile the full analysis.
+
+**Summary of findings:**
+- **Total requests** to `POST /api/vendors`: 5
+- **Failures**: 4 (all HTTP 400)
+- **Error rate**: 4/5 = **80%**
+- **Telemetry**: 6 matched spans (includes retries), all pointing to a single trace signature — the `email` field is being submitted as `undefined` (missing), failing Zod/schema validation server-side with `"invalid_type": expected string, received undefined`.
+- **Timeframe**: Two distinct clusters — early morning (~05:59) and evening (~21:03–21:09) on 2026-04-05.
+- **Business context**: Vendor creation is the **root entity** in the payables funnel. Without a vendor, no bill or payment can be created — making this a high-criticality blocker.
+
+<output>
+[
+  {
+    "issue_name": "Vendor Creation Failing — Missing Required Email Field",
+    "issue_summary": "80% of POST /api/vendors requests are returning HTTP 400 due to the email field being submitted as undefined, failing server-side schema validation and blocking new vendor creation.",
+    "service_name": "vendor",
+    "api_endpoint": "POST /api/vendors",
+    "timeframe": {
+      "start": "2026-04-05T05:59:40.824Z",
+      "end": "2026-04-05T21:09:03.373Z",
+      "duration_minutes": 909
+    },
+    "telemetry_outputs": [
+      {
+        "issue_signature": "145fea1b81d6f94e",
+        "trace_count": 6,
+        "error_message_pattern": "[{\"code\": \"invalid_type\", \"expected\": \"string\", \"received\": \"undefined\", \"path\": [\"email\"], \"message\": \"Required\"}]",
+        "exception_type": "Error"
+      }
+    ],
+    "analysis": "All 4 failures share a single trace signature (145fea1b81d6f94e), confirming a single root cause. The server-side schema validator (consistent with Zod-style validation) is rejecting the request payload because the 'email' field is absent — its value arrives as 'undefined' rather than a string. This is not a transient or infrastructure fault; the fast failure durations (2.29ms and 4.35ms for two of the four errors) confirm the request is being rejected immediately at the validation layer before any database interaction occurs. The two slower failures (74ms, 80ms) suggest those requests may have passed initial checks before hitting a secondary validation gate. The failures appear in two time clusters — around 05:59 and again around 21:03–21:09 — indicating this is a recurring issue affecting multiple users or sessions across the day, rather than a one-off incident. The one successful request (HTTP 201 at 06:02, 32ms) confirms the API itself is functional when the payload is well-formed, narrowing the fault to the client-side form submission omitting the email value.",
+    "recommendation": "1. **Client-side fix (immediate):** Audit the vendor creation form in the frontend to ensure the email input field is always included in the request payload — even when left blank by the user (send empty string or enforce as required in the UI with inline validation before submission). 2. **Schema alignment:** If email is intended to be optional per the product spec, update the server-side schema to accept `string | undefined` or `string | null` rather than requiring a non-undefined string. If it is truly required, add a mandatory field indicator and block form submission client-side when it is missing. 3. **Error surfacing:** Ensure the 400 validation error message is surfaced clearly to the user in the UI so they understand what field is missing, rather than receiving a silent failure. 4. **Regression test:** Add an automated test case that submits a vendor payload without an email field to prevent this validation gap from regressing.",
+    "impact_assessment": {
+      "error_rate": "80%",
+      "failure_count": 4,
+      "affected_funnel": "Vendor Management",
+      "affected_step": "Step 3 — Enter vendor details (Add Vendor form submission)",
+      "business_criticality_hint": "HIGH — Vendors are the root entity in the payables system. No vendor record means no bill can be raised and no payment can be executed. Each failed vendor creation is a complete blocker to the entire downstream accounts payable workflow.",
+      "likely_user_side_impact": "AP clerks or finance team members attempting to onboard a new vendor are silently failing or receiving an error on form submission. The vendor is not created, meaning they cannot proceed to create a bill or schedule a payment for that supplier. At an 80% failure rate, the majority of new vendor onboarding attempts are blocked, which could cause missed invoice entries, delayed payments, late fees, and damaged vendor relationships."
+    }
+  }
+]
+</output>
+
+---
+
+## Investigation Summary
+
+### What I Did
+I ran **5 parallel Prometheus queries** covering all error-class status codes (400, 404, 422, 500) and the `success=false` flag, then followed up with a **full traffic query** on the identified failing API and a **Telemetry trace query** for deep error context.
+
+---
+
+### What I Found — 1 Active Issue
+
+| Field | Detail |
+|---|---|
+| **Service** | `vendor` |
+| **API** | `POST /api/vendors` |
+| **Status Code** | `400 Bad Request` |
+| **Error Rate** | **80%** (4 failures out of 5 total requests) |
+| **Root Cause** | `email` field submitted as `undefined` — fails server-side schema validation |
+| **Trace Signature** | `145fea1b81d6f94e` (single consistent signature across all failures) |
+| **Duration** | Failures span ~15 hours on 2026-04-05, across two time clusters |
+
+---
+
+### Why It Matters
+Per the product documentation, **Vendors are the root entity** of the entire payables system. The dependency chain is strict:
+
+```
+Vendor → Bill → Payment
+```
+
+A blocked vendor creation cascades into an inability to raise bills or execute payments for that supplier — making this a **HIGH criticality** issue despite it being a validation-layer (not infrastructure) failure. At an **80% failure rate**, the majority of new vendor onboarding attempts are failing, risking missed payments, late fees, and strained vendor relationships.
+2026-04-05 19:03:32,367  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  AGENT FINISHED — extracting final output
+──────────────────────────────────────────────────────────────────────
+2026-04-05 19:03:32,368  DEBUG     Final parsed output:
+[
+  {
+    "issue_name": "Vendor Creation Failing \u2014 Missing Required Email Field",
+    "issue_summary": "80% of POST /api/vendors requests are returning HTTP 400 due to the email field being submitted as undefined, failing server-side schema validation and blocking new vendor creation.",
+    "service_name": "vendor",
+    "api_endpoint": "POST /api/vendors",
+    "timeframe": {
+      "start": "2026-04-05T05:59:40.824Z",
+      "end": "2026-04-05T21:09:03.373Z",
+      "duration_minutes": 909
+    },
+    "telemetry_outputs": [
+      {
+        "issue_signature": "145fea1b81d6f94e",
+        "trace_count": 6,
+        "error_message_pattern": "[{\"code\": \"invalid_type\", \"expected\": \"string\", \"received\": \"undefined\", \"path\": [\"email\"], \"message\": \"Required\"}]",
+        "exception_type": "Error"
+      }
+    ],
+    "analysis": "All 4 failures share a single trace signature (145fea1b81d6f94e), confirming a single root cause. The server-side schema validator (consistent with Zod-style validation) is rejecting the request payload because the 'email' field is absent \u2014 its value arrives as 'undefined' rather than a string. This is not a transient or infrastructure fault; the fast failure durations (2.29ms and 4.35ms for two of the four errors) confirm the request is being rejected immediately at the validation layer before any database interaction occurs. The two slower failures (74ms, 80ms) suggest those requests may have passed initial checks before hitting a secondary validation gate. The failures appear in two time clusters \u2014 around 05:59 and again around 21:03\u201321:09 \u2014 indicating this is a recurring issue affecting multiple users or sessions across the day, rather than a one-off incident. The one successful request (HTTP 201 at 06:02, 32ms) confirms the API itself is functional when the payload is well-formed, narrowing the fault to the client-side form submission omitting the email value.",
+    "recommendation": "1. **Client-side fix (immediate):** Audit the vendor creation form in the frontend to ensure the email input field is always included in the request payload \u2014 even when left blank by the user (send empty string or enforce as required in the UI with inline validation before submission). 2. **Schema alignment:** If email is intended to be optional per the product spec, update the server-side schema to accept `string | undefined` or `string | null` rather than requiring a non-undefined string. If it is truly required, add a mandatory field indicator and block form submission client-side when it is missing. 3. **Error surfacing:** Ensure the 400 validation error message is surfaced clearly to the user in the UI so they understand what field is missing, rather than receiving a silent failure. 4. **Regression test:** Add an automated test case that submits a vendor payload without an email field to prevent this validation gap from regressing.",
+    "impact_assessment": {
+      "error_rate": "80%",
+      "failure_count": 4,
+      "affected_funnel": "Vendor Management",
+      "affected_step": "Step 3 \u2014 Enter vendor details (Add Vendor form submission)",
+      "business_criticality_hint": "HIGH \u2014 Vendors are the root entity in the payables system. No vendor record means no bill can be raised and no payment can be executed. Each failed vendor creation is a complete blocker to the entire downstream accounts payable workflow.",
+      "likely_user_side_impact": "AP clerks or finance team members attempting to onboard a new vendor are silently failing or receiving an error on form submission. The vendor is not created, meaning they cannot proceed to create a bill or schedule a payment for that supplier. At an 80% failure rate, the majority of new vendor onboarding attempts are blocked, which could cause missed invoice entries, delayed payments, late fees, and damaged vendor relationships."
+    }
+  }
+]
+2026-04-05 19:03:32,368  INFO      Error Agent completed — 1 issue(s) found
+2026-04-05 19:03:32,368  DEBUG     
+──────────────────────────────────────────────────────────────────────
+  FINAL OUTPUT PRINTED TO STDOUT
+──────────────────────────────────────────────────────────────────────

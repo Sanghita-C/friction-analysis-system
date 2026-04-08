@@ -8,20 +8,33 @@
 The Friction Analysis System processes both backend error signals and frontend user behaviour signals through a multi-agent pipeline, culminating in actionable, prioritised engineering and product tickets.
 
 ```
-1. Error Agent
-        ↓
-2. User Interaction Agent
-        ↓
-3. Correlation Engine
-        ↓
-4. Correlation Summarizer Agent
-        ↓
-5. Prioritization Layer
-        ↓
-6. Code Analysis Agent  [high priority issues only]
-        ↓
-7. Recommendation Layer
+        ┌─────────────────────┐     ┌──────────────────────────┐
+Step 1  │    Error Agent      │     │  User Interaction Agent   │
+        │  (backend signals)  │     │   (behavioural signals)   │
+        │                     │     │                           │
+        │  Prometheus MCP  ──▶│     │  Clickstream Pipeline  ──▶│
+        │  Telemetry MCP   ──▶│     │  (preprocessing)          │
+        │  Product Docs    ──▶│     │  Product Docs          ──▶│
+        └────────┬────────────┘     └────────────┬──────────────┘
+                 │                               │
+                 │   No cross-agent access       │
+                 └──────────────┬────────────────┘
+                                ↓
+Step 2                 Correlation Engine
+                   (first point of mixing —
+                  joins backend + UI signals)
+                                ↓
+Step 3            Correlation Summarizer Agent
+                                ↓
+Step 4               Prioritization Layer
+                                ↓
+Step 5     Code Analysis Agent [high priority only]
+                                ↓
+Step 6              Recommendation Layer
 ```
+
+### Key Design Principle
+The Error Agent and User Interaction Agent run **independently and in parallel**. They have no access to each other's outputs. Each analyses a different signal source (backend traces vs. frontend behaviour) and produces its own structured output. The **Correlation Engine is the first and only place these outputs are combined.**
 
 ---
 

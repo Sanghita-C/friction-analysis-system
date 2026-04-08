@@ -1,0 +1,39 @@
+[
+  {
+    "issue_name": "Vendor Creation Failing \u2014 Missing Required Email Field",
+    "issue_summary": "POST /api/vendors is rejecting 80% of requests with HTTP 400 because the client is submitting the vendor form without the email field, which the API schema marks as required.",
+    "service_name": "vendor",
+    "api_endpoint": "POST /api/vendors",
+    "repository_name": "Sanghita-C/quickbooks-mockup",
+    "timeframe": {
+      "start": "2026-04-05T05:59:40.824Z",
+      "end": "2026-04-05T21:09:03.373Z",
+      "duration_minutes": 549
+    },
+    "telemetry_outputs": [
+      {
+        "issue_signature": "145fea1b81d6f94e",
+        "trace_count": 6,
+        "error_message_pattern": "[{\"code\":\"invalid_type\",\"expected\":\"string\",\"received\":\"undefined\",\"path\":[\"email\"],\"message\":\"Required\"}]",
+        "exception_type": "Error"
+      }
+    ],
+    "product_context": {
+      "funnel_name": "vendor_onboarding",
+      "funnel_step": "vendor_create_error",
+      "funnel_purpose": "To successfully persist a new vendor record so the AP team can associate bills and payments against that payee.",
+      "business_criticality_hint": "HIGH \u2014 Vendors are the root entity in the payables system. No vendor means no bill can be created and no payment can be executed. Incomplete or blocked vendor creation breaks the entire downstream payables workflow.",
+      "likely_user_side_impact": "The user fills in the New Vendor form and clicks Save Vendor, but the submission silently fails or returns an error. The vendor is not created. The AP clerk cannot proceed to create a bill or schedule any payment for that supplier, completely blocking the payables workflow for that vendor."
+    },
+    "analysis": "The API uses a Zod schema to validate the request body for vendor creation. The telemetry trace shows a consistent validation error: the `email` field has `expected: 'string'` but `received: 'undefined'`, meaning the field is entirely absent from the request payload. This is not an occasional omission \u2014 4 out of 5 requests across two separate time windows (morning and evening on 2026-04-05) exhibit this same failure pattern, suggesting a systematic client-side issue rather than isolated user error. The most likely causes are: (1) a frontend form bug where the email input value is not being serialised into the POST body before submission, (2) a recent frontend change that removed or renamed the email field from the form payload, or (3) the API schema was updated to make `email` required without a corresponding frontend validation gate being added to enforce the field before submission. Because the API enforces `email` as a hard required string, every request missing it is rejected with a 400 before any database write occurs.",
+    "recommendation": "There are two complementary fixes required: (1) **Frontend (immediate):** Audit the vendor form submission handler to ensure the `email` field value is correctly included in the POST request body. Add client-side validation (matching the `vendor_form_validation_error` funnel step) to block form submission and surface an inline error if email is empty \u2014 this prevents the bad request from ever reaching the API. (2) **API / schema review (short-term):** Confirm whether `email` should truly be a hard-required field. The product documentation lists email as non-required (no asterisk), noting it is used for 'remittance advice and communication'. If email is genuinely optional in the product spec, the Zod schema should be updated to `z.string().optional()` or `z.string().email().optional()` to align the API contract with the documented UX. If it is intentionally required, the frontend form must mark it as mandatory and enforce it before submission.",
+    "impact_assessment": {
+      "error_rate": "80%",
+      "failure_count": 4,
+      "affected_funnel": "vendor_onboarding",
+      "affected_step": "vendor_create_error",
+      "business_criticality_hint": "HIGH \u2014 Vendor creation is the root step of the entire accounts payable workflow. Blocking it prevents bill entry and payment execution for any new vendor.",
+      "likely_user_side_impact": "AP clerks attempting to onboard a new vendor are unable to complete the process. The Save Vendor action fails, leaving the vendor unregistered. Any associated bill or payment for that vendor cannot be created until this is resolved, risking missed due dates and delayed payments."
+    }
+  }
+]
